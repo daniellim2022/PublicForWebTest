@@ -185,6 +185,7 @@ kbd{font:700 14px/1 var(--label);letter-spacing:.04em;min-width:1.5em;padding:5p
   <div class="ckfoot">
    <button type="button" class="ckbtn sub" id="ckclear">키 지우기</button>
    <button type="button" class="ckbtn sub" id="cklog">Claude 기록 받기 (0)</button>
+   <button type="button" class="ckbtn sub" id="cklogcopy">기록 복사</button>
    <button type="submit" class="ckbtn sub" value="close">닫기</button>
   </div>
  </form>
@@ -315,7 +316,7 @@ let wasmBlob = null;
 async function loadWasm(onProgress) {
   const bufs = []; let got = 0;
   for (const p of PARTS) {
-    const r = await realFetch(p); if (!r.ok) throw new Error(p + " " + r.status);
+    const r = await realFetch(p + "?v=" + WASM_SIZE); if (!r.ok) throw new Error(p + " " + r.status);
     const b = await r.arrayBuffer(); bufs.push(b); got += b.byteLength; onProgress(got / WASM_SIZE);
   }
   return new Blob(bufs, { type: "application/wasm" });
@@ -325,7 +326,7 @@ window.fetch = function (input, init) {
   if (url.endsWith("index.wasm") && wasmBlob)
     return Promise.resolve(new Response(wasmBlob, { headers: { "Content-Type": "application/wasm", "Content-Length": String(WASM_SIZE) } }));
   // 게임 데이터(pck)도 15MB 아래 조각으로 나눠 올렸다 → 이어 붙여 돌려준다
-  if (url.endsWith("index.pck")) return Promise.all(PCK_PARTS.map(p => realFetch(p).then(r => { if (!r.ok) throw new Error(p + " " + r.status); return r.arrayBuffer(); })))
+  if (url.endsWith("index.pck")) return Promise.all(PCK_PARTS.map(p => realFetch(p + "?v=" + PCK_SIZE).then(r => { if (!r.ok) throw new Error(p + " " + r.status); return r.arrayBuffer(); })))
     .then(bufs => { const all = new Uint8Array(bufs.reduce((n, b) => n + b.byteLength, 0)); let o = 0; for (const b of bufs) { all.set(new Uint8Array(b), o); o += b.byteLength; } return new Response(all.buffer, { headers: { "Content-Type": "application/octet-stream", "Content-Length": String(all.byteLength) } }); });
   return realFetch(input, init);
 };
@@ -402,7 +403,7 @@ window.IFClaude = {
     const h = { "content-type": "application/json", "x-api-key": ckMem, "anthropic-version": "2026-10-21", "anthropic-dangerous-direct-browser-access": "true" };
     if (/^claude-opus/.test(body.model)) { h["anthropic-beta"] = "server-side-fallback-2026-07-01"; body.fallbacks = "default"; }
     realFetch("https://api.anthropic.com/v1/messages", { method: "POST", headers: h, body: JSON.stringify(body) })
-      .then(async r => { ckVia = "direct"; const txt = await r.text(); this._res[id] = JSON.stringify({ ok: r.ok, status: r.status, ms: Math.round(performance.now() - t0), body: txt }); })
+      .then(async r => { ckVia = "direct"; const txt = await r.text(); const ms = Math.round(performance.now() - t0); this._res[id] = JSON.stringify({ ok: r.ok, status: r.status, ms, body: txt }); this._pageLog(body, txt, ms, r.status); })
       .catch(e => {
         // 직접 연결이 막힘 (보통 이 페이지의 보안 규칙) → claude.ai 계정 길로 다시
         if (ckSample) { ckVia = "sample"; this._viaSample(id, body, t0); return; }
@@ -410,6 +411,17 @@ window.IFClaude = {
           error: "연결 실패: " + (e && e.message || e) + (ckCsp ? " — 이 페이지의 보안 규칙(" + ckCsp + ")이 api.anthropic.com 연결을 막았어요" : "") });
       });
     return id;
+  },
+  // 페이지가 직접 남기는 기록: Claude 에게 보낸 상황 글 + 받은 작전 + 토큰·지연 (게임 파일 버전과 상관없이)
+  _pageLog(body, txt, ms, status) {
+    try {
+      const msg = (body.messages || []).map(m => typeof m.content === "string" ? m.content : "").join("\n");
+      if (!/Decide the plan now/.test(msg)) return;      // 연결 시험 같은 다른 요청은 빼고 경기 작전만
+      let plan = null, usage = {}, model = body.model, stop = "";
+      try { const m = JSON.parse(txt); usage = m.usage || {}; model = m.model || model; stop = m.stop_reason || ""; const tb = (m.content || []).find(c => c.type === "text"); plan = tb ? JSON.parse(tb.text) : null; } catch (e) {}
+      this.rec(JSON.stringify({ src: "page", t: Date.now() / 1000, status, ms, model, stop, state: msg, plan,
+        in: usage.input_tokens || 0, out: usage.output_tokens || 0, cache_r: usage.cache_read_input_tokens || 0, cache_w: usage.cache_creation_input_tokens || 0 }));
+    } catch (e) {}
   },
   // claude.ai 계정으로 부르기 (artifact sample 기능): 키 없이, 보는 사람의 claude.ai 사용량을 쓴다. 너무 자주 부르지 않게 4초 간격
   _lastS: -1e9,
@@ -491,6 +503,12 @@ document.getElementById("cklog").addEventListener("click", () => {
   el.href = u; el.download = "ironfist_claude_log_" + new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-") + ".json";
   document.body.appendChild(el); el.click(); el.remove(); setTimeout(() => URL.revokeObjectURL(u), 2000);
   ckSay("기록 " + a.length + "줄을 파일로 받았어요. 이 파일을 Claude 에게 올려 주면 분석해 줘요.", "ok");
+});
+document.getElementById("cklogcopy").addEventListener("click", async () => {
+  const a = IFClaude.logArr();
+  if (!a.length) { ckSay("아직 기록이 없어요. 타이틀에서 6 (AI 모드) 로 한 판 해 보세요."); return; }
+  try { await navigator.clipboard.writeText(JSON.stringify(a)); ckSay("기록 " + a.length + "줄을 복사했어요. Claude 채팅에 붙여넣어 주세요 (길면 파일이 나아요).", "ok"); }
+  catch (e) { ckSay("복사가 막혔어요: " + (e && e.message || e), "err"); }
 });
 // 처음 열면 키 창을 띄운다 (한 번 닫으면 다음부터는 버튼으로)
 if (!ckMem && !lsGet(CK_SEEN)) setTimeout(ckShow, 400);
