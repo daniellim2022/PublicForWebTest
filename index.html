@@ -311,7 +311,7 @@ const ironMusic = window.ironMusic = {
 // 35MB 짜리 엔진 파일을 12MB 조각으로 나눠 올렸기 때문에, 엔진이 요청할 때 조각을 이어 붙여 돌려준다
 const PARTS = ['part0.wasm', 'part1.wasm', 'part2.wasm'];
 const PCK_PARTS = ['game.pck.part0.wasm', 'game.pck.part1.wasm'];
-const WASM_SIZE = 35376909, PCK_SIZE = 30824112;
+const WASM_SIZE = 35376909, PCK_SIZE = 31265408;
 const realFetch = window.fetch.bind(window);
 let wasmBlob = null;
 async function loadWasm(onProgress) {
