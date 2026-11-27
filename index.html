@@ -153,7 +153,7 @@ kbd{font:700 14px/1 var(--label);letter-spacing:.04em;min-width:1.5em;padding:5p
       <div><dt><kbd>Y</kbd></dt><dd>콤보 가이드</dd></div>
       <div><dt><kbd>F4</kbd></dt><dd>그래픽 품질 바꾸기</dd></div>
       <div><dt><kbd>3</kbd><kbd>4</kbd></dt><dd>타이틀에서 연습 모드 · CPU 난이도</dd></div>
-      <div class="hot"><dt><kbd>6</kbd></dt><dd>타이틀에서 AI 모드: VS CLAUDE (APEX 위 최고 난이도, Claude API 키 필요)</dd></div>
+      <div class="hot"><dt><kbd>4</kbd></dt><dd>CPU 단계 맨 위 CLAUDE = AI 모드 (APEX 위 최고 난이도, Claude API 키 필요)</dd></div>
       <div class="hot"><dt><kbd>5</kbd></dt><dd>타이틀에서 Motion Lab: 공격·가드 접촉 반응을 프레임 단위로 (SPACE 멈춤, , . 한 장씩)</dd></div>
     </dl>
   </div>
@@ -165,7 +165,7 @@ kbd{font:700 14px/1 var(--label);letter-spacing:.04em;min-width:1.5em;padding:5p
 <dialog id="ckdlg" aria-labelledby="ckttl">
  <form method="dialog" id="ckform">
   <h2 id="ckttl">VS CLAUDE</h2>
-  <p><b>AI 모드</b> — APEX 보다 어려운 최고 난이도. Claude 가 직접 상대로 나와요. 타이틀에서 <b>6</b> (또는 <b>4</b> 로 CPU 단계를 CLAUDE 로 바꾼 뒤 1). 내 Claude API 키로 실시간으로 작전을 세우고, 기술은 게임에서 가장 강한 학습 엔진(APEX)이 반응 5장으로 실행해요.</p>
+  <p><b>AI 모드</b> — APEX 보다 어려운 최고 난이도. Claude 가 직접 상대로 나와요. 타이틀에서 <b>4</b> 로 CPU 단계를 <b>CLAUDE</b> 로 바꾼 뒤 <b>1</b>(VS CPU). 내 Claude API 키로 실시간으로 작전을 세우고, 기술은 게임에서 가장 강한 학습 엔진(APEX)이 반응 5장으로 실행해요.</p>
   <label for="ckin">Claude API 키</label>
   <div class="ckrow">
    <input id="ckin" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="sk-ant-… 여기에 붙여넣기">
@@ -310,7 +310,7 @@ const ironMusic = window.ironMusic = {
 // 35MB 짜리 엔진 파일을 12MB 조각으로 나눠 올렸기 때문에, 엔진이 요청할 때 조각을 이어 붙여 돌려준다
 const PARTS = ['part0.wasm', 'part1.wasm', 'part2.wasm'];
 const PCK_PARTS = ['game.pck.part0.wasm', 'game.pck.part1.wasm'];
-const WASM_SIZE = 35376909, PCK_SIZE = 28802128;
+const WASM_SIZE = 35376909, PCK_SIZE = 28802464;
 const realFetch = window.fetch.bind(window);
 let wasmBlob = null;
 async function loadWasm(onProgress) {
@@ -486,7 +486,7 @@ document.getElementById("cktest").addEventListener("click", () => {
       let line = "", via = ""; try { const m = JSON.parse(r.body); via = m.via || ""; const tb = (m.content || []).find(c => c.type === "text"); line = tb ? (JSON.parse(tb.text).line || "") : ""; } catch (e) {}
       ckSay((via === "sample"
         ? "연결 성공 — claude.ai 계정으로 (" + (r.ms / 1000).toFixed(1) + "초). 이 페이지는 보안 규칙" + (ckCsp ? "(" + ckCsp + ")" : "") + " 때문에 api.anthropic.com 직접 연결이 막혀서, API 크레딧 대신 claude.ai 사용량을 써요"
-        : "연결 성공 — API 키로 (" + (r.ms / 1000).toFixed(1) + "초)") + " — Claude: “" + line + "”  타이틀에서 6 = AI 모드", "ok");
+        : "연결 성공 — API 키로 (" + (r.ms / 1000).toFixed(1) + "초)") + " — Claude: “" + line + "”  타이틀에서 4 → CLAUDE → 1 = AI 모드", "ok");
     } else {
       let msg = r.error || ""; try { const m = JSON.parse(r.body); msg = (m.error && m.error.message) || msg; } catch (e) {}
       const hint = r.status === 401 ? " (키가 맞지 않아요)" : r.status === 429 ? " (요청이 너무 많거나 크레딧 한도)" : r.status === 400 ? "" : r.status === 0 ? " (브라우저가 연결을 막았을 수 있어요)" : "";
@@ -497,7 +497,7 @@ document.getElementById("cktest").addEventListener("click", () => {
 document.getElementById("cklog").textContent = "Claude 기록 받기 (" + IFClaude.logArr().length + ")";
 document.getElementById("cklog").addEventListener("click", () => {
   const a = IFClaude.logArr();
-  if (!a.length) { ckSay("아직 기록이 없어요. 타이틀에서 6 (AI 모드) 로 한 판 해 보세요."); return; }
+  if (!a.length) { ckSay("아직 기록이 없어요. 타이틀에서 4 로 CLAUDE 단계 → 1 로 한 판 해 보세요."); return; }
   const blob = new Blob([JSON.stringify(a, null, 1)], { type: "application/json" });
   const u = URL.createObjectURL(blob), el = document.createElement("a");
   el.href = u; el.download = "ironfist_claude_log_" + new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-") + ".json";
@@ -506,7 +506,7 @@ document.getElementById("cklog").addEventListener("click", () => {
 });
 document.getElementById("cklogcopy").addEventListener("click", async () => {
   const a = IFClaude.logArr();
-  if (!a.length) { ckSay("아직 기록이 없어요. 타이틀에서 6 (AI 모드) 로 한 판 해 보세요."); return; }
+  if (!a.length) { ckSay("아직 기록이 없어요. 타이틀에서 4 로 CLAUDE 단계 → 1 로 한 판 해 보세요."); return; }
   try { await navigator.clipboard.writeText(JSON.stringify(a)); ckSay("기록 " + a.length + "줄을 복사했어요. Claude 채팅에 붙여넣어 주세요 (길면 파일이 나아요).", "ok"); }
   catch (e) { ckSay("복사가 막혔어요: " + (e && e.message || e), "err"); }
 });
