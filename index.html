@@ -1,0 +1,484 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>*,*::before,*::after{box-sizing:border-box}body{margin:0}</style></head><body>
+<title>IRON FIST Play</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@500;600;700&display=swap">
+<style>
+/* 배치: 경기 장면 한 장을 포스터처럼 깔고, 왼쪽 아래에 로고·시작 버튼, 오른쪽에 두 선수와 조작 키. 밤 경기장 한 가지 분위기로만 간다. */
+:root{
+  --bg:#07060a; --ink:#f3eef6; --mute:#a9a2b6; --line:#2a2633;
+  --ember:#ff5a2a; --frost:#a56bff; --gold:#ffc83d; --panel:rgba(10,8,14,.72);
+  --display:"Anton",Impact,"Arial Narrow",sans-serif;
+  --label:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
+  --body:system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  color-scheme:dark;
+}
+html,body{height:100%;background:var(--bg);color:var(--ink);overflow:hidden;font-family:var(--body);word-break:keep-all}
+#canvas{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none;background:#000}
+#overlay{position:fixed;inset:0;overflow-y:auto;background:var(--bg) url("hero.jpg") center/cover no-repeat;
+  display:flex;flex-direction:column}
+#overlay[hidden]{display:none}
+#overlay::before{content:"";position:fixed;inset:0;pointer-events:none;
+  background:linear-gradient(100deg,rgba(7,6,10,.94) 0%,rgba(7,6,10,.78) 38%,rgba(7,6,10,.35) 70%,rgba(7,6,10,.7) 100%),
+             linear-gradient(0deg,rgba(7,6,10,.9) 0%,rgba(7,6,10,0) 45%)}
+.wrap{position:relative;flex:1;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);
+  align-items:end;padding-block:clamp(20px,5vh,56px);
+  padding-left:max(clamp(16px,5vw,64px),env(safe-area-inset-left,0px));padding-right:max(clamp(16px,5vw,64px),env(safe-area-inset-right,0px))}
+.lead{display:flex;flex-direction:column;gap:18px;min-width:0}
+.eyebrow{font:600 15px/1 var(--label);letter-spacing:.22em;text-transform:uppercase;color:var(--mute)}
+h1{margin:0;font:400 clamp(64px,13vw,168px)/.86 var(--display);letter-spacing:.01em;transform:skewX(-9deg);transform-origin:left bottom;
+  text-shadow:6px 6px 0 rgba(255,74,46,.35)}
+.rule{height:7px;width:min(520px,82%);transform:skewX(-40deg);transform-origin:left}
+.rule.e{background:var(--ember)} .rule.f{background:var(--frost);margin-left:34px}
+.versus{font:700 clamp(18px,2.4vw,28px)/1.1 var(--label);letter-spacing:.14em;text-transform:uppercase;margin:0}
+.versus .e{color:var(--ember)} .versus .f{color:var(--frost)} .versus i{font-style:normal;color:var(--mute);padding:0 .5em}
+.start{display:flex;flex-direction:column;gap:10px;max-width:520px}
+#bar{height:6px;background:var(--line)}#fill{height:100%;width:0;background:var(--gold);transition:width .2s}
+#status{margin:0;color:var(--mute);font-size:14px;line-height:1.5}
+#play{align-self:flex-start;font:800 26px/1 var(--body);letter-spacing:.04em;padding:16px 40px;background:var(--gold);color:#15110a;
+  border:0;cursor:pointer;transform:skewX(-9deg)}
+#play:hover{background:#ffe07a}
+#play:focus-visible{outline:3px solid var(--ink);outline-offset:4px}
+.note{margin:0;color:var(--mute);font-size:13px;line-height:1.6;max-width:56ch}
+.side{display:flex;flex-direction:column;gap:14px;min-width:0}
+.fighters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.fighter{background:var(--panel);padding:14px 16px;border-top:3px solid var(--c)}
+.fighter h2{margin:0;font:400 34px/1 var(--display);letter-spacing:.03em;color:var(--c);transform:skewX(-8deg);transform-origin:left}
+.fighter .style{margin:6px 0 8px;font:600 15px/1.1 var(--label);letter-spacing:.14em;text-transform:uppercase}
+.fighter p{margin:0;font-size:13px;line-height:1.55;color:var(--mute)}
+.keys{background:var(--panel);padding:14px 16px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 18px;margin:0}
+.keys div{display:flex;align-items:baseline;gap:10px;min-width:0}
+.keys dt{flex:none;display:flex;gap:4px}
+.keys dd{margin:0;font-size:13px;line-height:1.35;color:var(--ink);min-width:0}
+kbd{font:700 14px/1 var(--label);letter-spacing:.04em;min-width:1.5em;padding:5px 6px 4px;text-align:center;border:1px solid #4a4458;border-bottom-width:3px;background:#17141d;color:var(--ink)}
+.keys .hot kbd{border-color:var(--gold);color:var(--gold)}
+.music{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0}
+.music label{font:700 14px/1 var(--label);letter-spacing:.06em;padding:9px 14px;border:1px solid #4a4458;border-bottom-width:3px;background:#17141d;color:var(--ink);cursor:pointer}
+.music label:hover{border-color:var(--gold);color:var(--gold)}
+.music input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.music input:focus-visible + label{outline:3px solid var(--ink);outline-offset:3px}
+.music span{font-size:13px;color:var(--mute);min-width:0;overflow-wrap:anywhere}
+.music button{font:600 13px/1 var(--body);background:none;border:0;color:var(--mute);text-decoration:underline;cursor:pointer;padding:4px}
+#unmute{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:5;font:700 15px/1 var(--body);padding:10px 16px;background:var(--gold);color:#15110a;border:0;cursor:pointer}
+#unmute[hidden]{display:none}
+#mfab{position:fixed;right:12px;top:12px;z-index:5;font:700 13px/1 var(--body);padding:8px 12px;background:rgba(20,17,26,.82);color:var(--ink);border:1px solid #4a4458;cursor:pointer}
+#mfab:hover{border-color:var(--gold);color:var(--gold)}
+#mfab[hidden],#mtoast[hidden]{display:none}
+#mtoast{position:fixed;right:12px;top:52px;z-index:5;max-width:min(360px,calc(100vw - 24px));font:500 13px/1.4 var(--body);padding:8px 12px;background:rgba(20,17,26,.9);color:var(--ink);border-left:3px solid var(--gold)}
+/* Claude API 키 창 (VS CLAUDE 모드): 키는 이 브라우저(localStorage)에만, api.anthropic.com 으로만 보낸다 */
+#kfab{position:fixed;right:96px;top:12px;z-index:5;font:700 13px/1 var(--body);padding:8px 12px;background:rgba(20,17,26,.82);color:var(--ink);border:1px solid #4a4458;cursor:pointer}
+#kfab:hover{border-color:var(--frost);color:#d7bcff}
+#kfab[hidden]{display:none}
+.kopen{align-self:flex-start;font:700 14px/1 var(--label);letter-spacing:.06em;padding:9px 14px;border:1px solid var(--frost);border-bottom-width:3px;background:#17141d;color:#d7bcff;cursor:pointer}
+.kopen:hover{background:#221a30}
+#ckdlg{width:min(520px,calc(100vw - 32px));padding:0;border:0;border-top:4px solid var(--frost);background:#120f18;color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.6)}
+#ckdlg::backdrop{background:rgba(5,4,8,.72)}
+#ckdlg form{display:flex;flex-direction:column;gap:12px;padding:20px 20px 18px}
+#ckdlg h2{margin:0;font:400 30px/1 var(--display);letter-spacing:.03em;color:#d7bcff;transform:skewX(-8deg);transform-origin:left}
+#ckdlg p{margin:0;font-size:13px;line-height:1.6;color:var(--mute)}
+#ckdlg label{font:700 13px/1 var(--label);letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+.ckrow{display:flex;gap:8px;min-width:0}
+#ckin,#ckmodel{flex:1;min-width:0;font:500 15px/1.2 ui-monospace,Menlo,Consolas,monospace;padding:11px 12px;background:#0a080e;color:var(--ink);border:1px solid #4a4458}
+#ckmodel{font-family:var(--body)}
+#ckin:focus,#ckmodel:focus{outline:2px solid var(--frost);outline-offset:1px}
+.ckbtn{flex:none;font:700 14px/1 var(--body);padding:11px 16px;border:0;cursor:pointer;background:var(--frost);color:#100b18}
+.ckbtn.sub{background:#24202c;color:var(--ink);border:1px solid #4a4458}
+.ckbtn:hover{filter:brightness(1.12)}
+#ckmsg{min-height:1.6em;color:var(--ink)}
+#ckmsg.ok{color:#8ff0b0} #ckmsg.err{color:#ff8c7a}
+.ckfoot{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+/* VS CLAUDE 경기 표시: 2P 쪽 위. 게임 엔진 글꼴엔 한글이 없어서 페이지가 그린다 */
+#chud{position:fixed;right:max(2.5vw,12px);top:19vh;z-index:4;max-width:min(46vw,560px);text-align:right;pointer-events:none;display:flex;flex-direction:column;align-items:flex-end;gap:4px;
+  text-shadow:0 2px 0 #000,0 0 6px rgba(0,0,0,.9)}
+#chud[hidden]{display:none}
+#chud .tag{font:700 14px/1.2 var(--label);letter-spacing:.06em;color:#d7bcff}
+#chud .err{font:600 13px/1.35 var(--body);color:#ff9a8a}
+#chud .read{font:600 14px/1.35 var(--body);color:rgba(255,255,255,.72)}
+#chud .line{margin-top:6px;font:900 clamp(20px,2.6vw,34px)/1.15 var(--body);color:#fff;transform:skewX(-8deg);transform-origin:right;opacity:0}
+#chud .line.on{animation:cline 4s ease-out forwards}
+@keyframes cline{0%{opacity:0;transform:skewX(-8deg) scale(1.12)}6%{opacity:1;transform:skewX(-8deg) scale(1)}80%{opacity:1}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){#chud .line.on{animation:none;opacity:1}}
+@media (max-width:860px){.wrap{grid-template-columns:minmax(0,1fr);align-items:start}}
+@media (max-width:460px){.fighters,.keys{grid-template-columns:minmax(0,1fr)}}
+@media (prefers-reduced-motion:reduce){#fill{transition:none}}
+</style>
+<canvas id="canvas" tabindex="0">브라우저가 WebGL 2 를 지원해야 해요.</canvas>
+<div id="overlay">
+ <div class="wrap">
+  <div class="lead">
+    <div class="eyebrow">3D 격투 게임 · PC 키보드 전용</div>
+    <div class="rule e"></div>
+    <h1>IRON FIST</h1>
+    <div class="rule f"></div>
+    <p class="versus"><span class="e">Cyber Muay Thai</span><i>vs</i><span class="f">Combat Sambo</span></p>
+    <div class="start">
+      <div id="bar"><div id="fill"></div></div>
+      <p id="status">게임 파일 불러오는 중… (약 49MB, 처음 한 번만 오래 걸려요)</p>
+      <button id="play" hidden>게임 시작</button>
+      <div class="music">
+        <input type="file" id="mfile" accept=".mp3,.ogg,audio/mpeg,audio/ogg" multiple>
+        <label for="mfile">♪ 내 음악으로 전투 BGM</label>
+        <span id="mlist">기본 전투 음악: IRON FIST 오리지널 3곡. 내 컴퓨터의 mp3 를 고르면 그 곡으로 바뀌어요 (파일은 내 브라우저에만 있고 어디에도 올라가지 않아요)</span>
+        <button id="mclear" hidden>지우기</button>
+        <button id="stest">🔊 소리 테스트</button>
+      </div>
+      <button type="button" class="kopen" id="kopen">🤖 VS CLAUDE — Claude API 키 넣기</button>
+    </div>
+    <p class="note">실제 녹음한 타격음·관중·아나운서 소리가 나와요 (스피커·이어폰 추천, 소리가 안 나면 화면을 한 번 클릭). 시작한 뒤 화면을 한 번 클릭해야 키가 먹어요. 컴퓨터가 느리면 화질이 자동으로 낮아지고, F4 로 직접 바꿀 수 있어요.</p>
+  </div>
+  <div class="side">
+    <div class="fighters">
+      <div class="fighter" style="--c:var(--ember)">
+        <h2>GRAVES</h2>
+        <div class="style">사이버 무에타이</div>
+        <p>가만히 있지 못하는 싸움꾼. 빛의 분신이 뒤에서 함께 친다. 레이지 아츠 PHANTOM BARRAGE: 명치를 꽂고, 등 뒤 분신의 여러 팔이 러시.</p>
+      </div>
+      <div class="fighter" style="--c:var(--frost)">
+        <h2>KAZAN</h2>
+        <div class="style">까마귀의 군주</div>
+        <p>긴 코트와 망토를 두른 까마귀의 군주. 뒷짐을 진 채 한 손으로 치고, 그가 명령하면 까마귀가 꽂힌다. 레이지 아츠 MURDER OF CROWS.</p>
+      </div>
+    </div>
+    <dl class="keys">
+      <div><dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>이동 · 뒤로 = 가드</dd></div>
+      <div><dt><kbd>U</kbd><kbd>I</kbd><kbd>J</kbd><kbd>K</kbd></dt><dd>손·발 공격</dd></div>
+      <div class="hot"><dt><kbd>Q</kbd><kbd>E</kbd></dt><dd>횡이동: 직선 공격을 피한다. 피한 직후 때리면 SIDE HIT</dd></div>
+      <div class="hot"><dt><kbd>SPACE</kbd></dt><dd>히트 버스트 · 히트 중 <kbd>I</kbd>+<kbd>K</kbd> = 히트 스킬 (남은 히트를 모두 씀) · ↓↘→+<kbd>I</kbd> = 커맨드 기술</dd></div>
+      <div class="hot"><dt><kbd>R</kbd></dt><dd>레이지 아츠: 체력 30% 이하일 때 한 번</dd></div>
+      <div class="hot"><dt><kbd>L</kbd></dt><dd>화려한 콤보 · 상대 공격을 막은 직후 누르면 확정 콤보 · 게이지 MAX 면 궁극기</dd></div>
+      <div><dt><kbd>O</kbd></dt><dd>잡기 (잡히면 O 로 풀기)</dd></div>
+      <div><dt><kbd>P</kbd></dt><dd>받아치기 (맞기 직전에)</dd></div>
+      <div><dt><kbd>H</kbd></dt><dd>자동 가드 켜기/끄기</dd></div>
+      <div><dt><kbd>Y</kbd></dt><dd>콤보 가이드</dd></div>
+      <div><dt><kbd>F4</kbd></dt><dd>그래픽 품질 바꾸기</dd></div>
+      <div><dt><kbd>3</kbd><kbd>4</kbd></dt><dd>타이틀에서 연습 모드 · CPU 난이도</dd></div>
+      <div class="hot"><dt><kbd>6</kbd></dt><dd>타이틀에서 AI 모드: VS CLAUDE (APEX 위 최고 난이도, Claude API 키 필요)</dd></div>
+      <div class="hot"><dt><kbd>5</kbd></dt><dd>타이틀에서 Motion Lab: 공격·가드 접촉 반응을 프레임 단위로 (SPACE 멈춤, , . 한 장씩)</dd></div>
+    </dl>
+  </div>
+ </div>
+</div>
+<button id="unmute" hidden>🔊 클릭하면 소리가 나와요</button>
+<button id="mfab" hidden title="전투 음악 고르기 (내 컴퓨터의 mp3)">♪ 음악</button>
+<button id="kfab" hidden title="Claude API 키 (VS CLAUDE 모드)">🤖 Claude</button>
+<dialog id="ckdlg" aria-labelledby="ckttl">
+ <form method="dialog" id="ckform">
+  <h2 id="ckttl">VS CLAUDE</h2>
+  <p><b>AI 모드</b> — APEX 보다 어려운 최고 난이도. Claude 가 직접 상대로 나와요. 타이틀에서 <b>6</b> (또는 <b>4</b> 로 CPU 단계를 CLAUDE 로 바꾼 뒤 1). 내 Claude API 키로 실시간으로 작전을 세우고, 기술은 게임에서 가장 강한 학습 엔진(APEX)이 반응 5장으로 실행해요.</p>
+  <label for="ckin">Claude API 키</label>
+  <div class="ckrow">
+   <input id="ckin" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="sk-ant-… 여기에 붙여넣기">
+   <button type="button" class="ckbtn" id="cksave">저장</button>
+  </div>
+  <label for="ckmodel">모델</label>
+  <div class="ckrow">
+   <select id="ckmodel">
+    <option value="claude-opus-5-5">Opus 5.5 — 가장 똑똑함 (기본)</option>
+    <option value="claude-sonnet-5-5">Sonnet 5.5 — 균형</option>
+    <option value="claude-haiku-5-5">Haiku 5.5 — 가장 빠름·저렴</option>
+   </select>
+   <button type="button" class="ckbtn sub" id="cktest">연결 시험</button>
+  </div>
+  <p id="ckmsg" role="status" aria-live="polite"></p>
+  <p>키는 이 브라우저에만 저장되고 api.anthropic.com 으로만 보내요. 게임 파일·저장소·다른 사람에게는 가지 않아요. 요금은 이 키의 계정에 나가요. 이 페이지가 직접 연결을 막으면 자동으로 claude.ai 계정으로 연결해요 (처음 한 번 허락을 물어봐요, claude.ai 사용량을 써요).</p>
+  <div class="ckfoot">
+   <button type="button" class="ckbtn sub" id="ckclear">키 지우기</button>
+   <button type="submit" class="ckbtn sub" value="close">닫기</button>
+  </div>
+ </form>
+</dialog>
+<div id="chud" hidden aria-live="polite"><div class="tag"></div><div class="err"></div><div class="read"></div><div class="line"></div></div>
+<div id="mtoast" hidden></div>
+<script src="godot.js"></script>
+<script>
+// ── 소리 잠금 풀기 ──
+// 브라우저(특히 사파리·앱 안의 화면)는 "클릭한 바로 그 순간" 만든 오디오만 소리를 낸다.
+// 엔진은 몇 초 뒤에 오디오를 만들기 때문에, 시작 버튼을 누르는 순간 미리 만들어 두었다가 엔진에게 건네준다.
+const RealAC = window.AudioContext || window.webkitAudioContext;
+let preCtx = null, handed = false;
+const allCtx = [];
+function makeCtx(opts) { try { return new RealAC(opts); } catch (e) { return new RealAC(); } }
+if (RealAC) {
+  const Wrapped = function (opts) {
+    let c;
+    if (preCtx && !handed) { handed = true; c = preCtx; } else { c = makeCtx(opts); }
+    allCtx.push(c);
+    return c;
+  };
+  Wrapped.prototype = RealAC.prototype;
+  window.AudioContext = Wrapped;
+  if (window.webkitAudioContext) window.webkitAudioContext = Wrapped;
+}
+const unmute = document.getElementById("unmute");
+function resumeAll() { for (const c of allCtx) if (c.state !== "running") c.resume().catch(() => {}); }
+setInterval(() => { unmute.hidden = !(allCtx.length && allCtx.some(c => c.state !== "running")); }, 700);
+for (const ev of ["pointerdown", "keydown", "touchend"]) window.addEventListener(ev, resumeAll, true);
+unmute.addEventListener("click", resumeAll);
+
+// ── 내 음악 (전투 BGM) ──
+// 고른 파일은 이 브라우저 안(IndexedDB)에만 저장되고, 게임을 시작할 때 엔진 안의 /iron_music 폴더로 넣는다
+const mfile = document.getElementById("mfile"), mlist = document.getElementById("mlist"), mclear = document.getElementById("mclear");
+let myMusic = [];   // [{name, buf}]
+function idb() { return new Promise((ok, no) => { const r = indexedDB.open("iron_fist_music", 1); r.onupgradeneeded = () => r.result.createObjectStore("files"); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }); }
+async function saveMusic() { try { const db = await idb(); const tx = db.transaction("files", "readwrite"); tx.objectStore("files").put(myMusic, "list"); } catch (e) {} }
+async function loadMusic() { try { const db = await idb(); const r = db.transaction("files").objectStore("files").get("list"); r.onsuccess = () => { if (Array.isArray(r.result) && r.result.length) { myMusic = r.result; showMusic(); if (window.ironMusic) ironMusic.rebuild(false); } }; } catch (e) {} }
+function showMusic() {
+  mclear.hidden = !myMusic.length;
+  if (myMusic.length) mlist.textContent = "전투 음악: " + myMusic.map(m => m.name.replace(/\.(mp3|ogg)$/i, "")).join(" · ");
+}
+const mfab = document.getElementById("mfab"), mtoast = document.getElementById("mtoast");
+let toastT = 0;
+function toast(msg) { mtoast.textContent = msg; mtoast.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => mtoast.hidden = true, 4500); }
+mfab.addEventListener("click", () => { if (window.ironMusic) ironMusic.unlockEl(); mfile.click(); });
+mfile.addEventListener("change", async () => {
+  const files = [...mfile.files].filter(f => /\.(mp3|ogg)$/i.test(f.name));
+  if (!files.length) return;
+  myMusic = await Promise.all(files.map(async f => ({ name: f.name, buf: await f.arrayBuffer() })));
+  showMusic(); saveMusic();
+  ironMusic.rebuild(true);
+  if (started) toast("전투 음악: " + myMusic.map(m => m.name.replace(/\.(mp3|ogg)$/i, "")).join(" · ") + " — 지금 경기부터 나와요");
+});
+mclear.addEventListener("click", () => { myMusic = []; saveMusic(); ironMusic.rebuild(false); mclear.hidden = true; mlist.textContent = "지웠어요. 기본 곡으로 돌아가요."; });
+let started = false;
+loadMusic();
+// 소리 테스트: 게임과 상관없이 브라우저만으로 짧은 "띵" 을 낸다 (이것도 안 들리면 브라우저·기기 소리 설정 문제)
+document.getElementById("stest").addEventListener("click", () => {
+  try {
+    const c = new RealAC(); const o = c.createOscillator(), g = c.createGain();
+    o.frequency.value = 660; g.gain.setValueAtTime(0.25, c.currentTime); g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 0.5);
+    o.connect(g).connect(c.destination); o.start(); o.stop(c.currentTime + 0.5); setTimeout(() => c.close(), 800);
+  } catch (e) {}
+});
+
+// 게임이 조종하는 음악 플레이어: 곡마다 브라우저의 <audio> 하나 (긴 곡도 흘려 보내며 재생 — 통째로 풀지 않는다)
+// 게임(sfx.gd)이 경기마다 곡을 고르고(play), 레이지·히트·궁극기에 맞춰 크기를 바꾸고(volume), 궁극기 땐 후렴으로 넘긴다(play(i, 초))
+// ver: 목록이 바뀔 때마다 +1 — 게임이 1초마다 보고, 바뀌었으면 다시 읽어 지금 경기부터 새 곡을 튼다
+// 플레이어는 <audio> 하나: 사용자가 누른 순간(게임 시작·♪ 음악)에 한 번 잠금을 풀어 두고, 곡이 바뀌면 그 안의 곡만 바꾼다
+// (곡마다 새 <audio> 를 만들면 경기 중에 고른 곡은 브라우저가 재생을 막는다)
+const SILENT = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
+// IRON FIST 오리지널 전투 곡 (tools/make_bgm.py 로 코드로 작곡·합성한 곡 — 외부 음원 없음)
+const BUILTIN = [
+  { file: "ember_circuit.ogg", url: "bgm/ember_circuit.ogg" },
+  { file: "frost_protocol.ogg", url: "bgm/frost_protocol.ogg" },
+  { file: "iron_arena.ogg", url: "bgm/iron_arena.ogg" },
+];
+// 엔진을 받는 동안 미리 통째로 받아 둔다 (곡당 0.7~0.8MB) → 내 파일과 똑같이 브라우저 안의 주소(blob)로 튼다.
+// 서버 주소를 그대로 틀면 게임이 도는 중에 브라우저가 받아 오기를 "보류"하고 멈추는 경우가 있었다
+for (const b of BUILTIN) fetch(b.url).then(r => r.ok ? r.blob() : null).then(bl => { if (bl) { b.blob = URL.createObjectURL(bl); if (window.ironMusic && !myMusic.length && !ironMusic.els.length) ironMusic.rebuild(false); } }).catch(() => {});
+const ironMusic = window.ironMusic = {
+  a: null, els: [], urls: [], cur: -1, ver: 0, want: false, vol: 1,
+  list() { return myMusic.length ? myMusic.map(m => m.name) : BUILTIN.map(b => b.file); },
+  // 곡마다 <audio> 하나 — 사용자가 누른 순간에 전부 한 번씩 잠금을 풀어 두고, 그 뒤로는 주소를 바꾸지 않는다
+  // (잠금을 푼 뒤 주소를 바꾸면 게임이 도는 중엔 브라우저가 새 곡을 받아 오지 않고 멈춰 있는 경우가 있었다)
+  mk(i) { let e = this.els[i]; if (!e) { e = new Audio(); e.loop = true; e.preload = "auto"; e.src = this.urls[i] || SILENT; this.els[i] = e; } return e; },
+  el() { return this.a || this.mk(0); },
+  rebuild(gesture) {   // 고른 곡들의 주소를 새로 만든다
+    // 내 파일로 만든 주소만 지운다 (미리 받아 둔 오리지널 곡 주소는 계속 쓴다)
+    for (const u of this.urls) { if (u.startsWith("blob:") && !BUILTIN.some(b => b.blob === u)) { try { URL.revokeObjectURL(u); } catch (e) {} } }
+    // 내가 고른 곡이 없으면 이 게임의 오리지널 곡 (페이지와 함께 올라가 있어 누가 들어와도 나온다)
+    this.urls = myMusic.length ? myMusic.map(m => URL.createObjectURL(new Blob([m.buf], { type: /\.ogg$/i.test(m.name) ? "audio/ogg" : "audio/mpeg" }))) : BUILTIN.map(b => b.blob || b.url);
+    for (const e of this.els) { if (e) { e.pause(); e.removeAttribute("src"); try { e.load(); } catch (x) {} } }
+    this.els = []; this.a = null; this.cur = -1; this.ver++;
+    if (gesture) this.unlockEl();
+  },
+  unlockEl() {   // 사용자가 누른 그 순간에 곡마다 소리 없이 한 번 재생했다 멈춘다 → 나중에 게임이 틀 수 있다 (사파리 포함)
+    this.want = false;
+    const n = Math.max(1, this.urls.length);
+    for (let i = 0; i < n; i++) {
+      const e = this.mk(i); e.muted = true;
+      // 잠금 풀기용 재생이 끝나기 전에 게임이 이 곡을 틀었으면 멈추지 않는다
+      e.play().then(() => { if (!(this.want && this.cur === i)) { e.pause(); try { e.currentTime = 0; } catch (x) {} } e.muted = false; }).catch(() => { e.muted = false; });
+    }
+  },
+  unlock() { this.unlockEl(); },
+  play(i, t) {
+    const u = this.urls[i]; if (!u) return;
+    this.els.forEach((e, k) => { if (e && k !== i) e.pause(); });
+    const a = this.mk(i); this.a = a; this.cur = i; this.want = true; a.volume = this.vol;
+    const go = () => { let s = t; if (s < 0) s = (a.duration || 0) * 0.35; try { a.currentTime = Math.max(0, s); } catch (e) {} a.muted = false; a.play().catch(() => {}); };
+    if (a.readyState >= 1) go(); else { a.addEventListener("loadedmetadata", go, { once: true }); a.muted = false; a.play().catch(() => {}); }
+  },
+  volume(db) {
+    this.vol = db <= -55 ? 0 : Math.min(1, Math.pow(10, db / 20));
+    if (this.a && this.cur >= 0) this.a.volume = this.vol;
+  },
+};
+
+// 35MB 짜리 엔진 파일을 12MB 조각으로 나눠 올렸기 때문에, 엔진이 요청할 때 조각을 이어 붙여 돌려준다
+const PARTS = ['part0.wasm', 'part1.wasm', 'part2.wasm'];
+const PCK_PARTS = ['game.pck.part0.wasm', 'game.pck.part1.wasm'];
+const WASM_SIZE = 35376909, PCK_SIZE = 28794384;
+const realFetch = window.fetch.bind(window);
+let wasmBlob = null;
+async function loadWasm(onProgress) {
+  const bufs = []; let got = 0;
+  for (const p of PARTS) {
+    const r = await realFetch(p); if (!r.ok) throw new Error(p + " " + r.status);
+    const b = await r.arrayBuffer(); bufs.push(b); got += b.byteLength; onProgress(got / WASM_SIZE);
+  }
+  return new Blob(bufs, { type: "application/wasm" });
+}
+window.fetch = function (input, init) {
+  const url = typeof input === "string" ? input : (input && input.url) || "";
+  if (url.endsWith("index.wasm") && wasmBlob)
+    return Promise.resolve(new Response(wasmBlob, { headers: { "Content-Type": "application/wasm", "Content-Length": String(WASM_SIZE) } }));
+  // 게임 데이터(pck)도 15MB 아래 조각으로 나눠 올렸다 → 이어 붙여 돌려준다
+  if (url.endsWith("index.pck")) return Promise.all(PCK_PARTS.map(p => realFetch(p).then(r => { if (!r.ok) throw new Error(p + " " + r.status); return r.arrayBuffer(); })))
+    .then(bufs => { const all = new Uint8Array(bufs.reduce((n, b) => n + b.byteLength, 0)); let o = 0; for (const b of bufs) { all.set(new Uint8Array(b), o); o += b.byteLength; } return new Response(all.buffer, { headers: { "Content-Type": "application/octet-stream", "Content-Length": String(all.byteLength) } }); });
+  return realFetch(input, init);
+};
+const fill = document.getElementById("fill"), status = document.getElementById("status"), overlay = document.getElementById("overlay"), btn = document.getElementById("play");
+const engine = new Engine({ args: [], canvasResizePolicy: 2, ensureCrossOriginIsolationHeaders: false, executable: "index", experimentalVK: false,
+  fileSizes: { "index.pck": PCK_SIZE, "index.wasm": WASM_SIZE }, focusCanvas: true, gdextensionLibs: [] });
+const missing = Engine.getMissingFeatures({ threads: false });
+if (missing.length) { status.textContent = "이 브라우저에서는 실행할 수 없어요: " + missing.join(", ") + " (크롬/엣지/사파리 최신 버전으로 열어 주세요)"; }
+else {
+  loadWasm(p => fill.style.width = Math.round(p * 90) + "%").then(b => {
+    wasmBlob = b; fill.style.width = "92%"; status.textContent = "준비 완료!"; btn.hidden = false; btn.focus();
+  }).catch(e => status.textContent = "불러오기 실패: " + e.message);
+  // 소리는 사용자가 클릭한 뒤에만 나올 수 있어서 버튼으로 시작한다
+  btn.addEventListener("click", () => {
+    // 클릭한 이 순간에 오디오를 만들어 잠금을 푼다 (엔진이 쓰는 것과 같은 44100Hz)
+    if (RealAC && !preCtx) { preCtx = makeCtx({ sampleRate: 44100 }); preCtx.resume().catch(() => {}); }
+    btn.hidden = true; status.textContent = "엔진 시작 중…";
+    ironMusic.rebuild(false); ironMusic.unlock();
+    engine.startGame({ onProgress: (c, t) => { if (t > 0) fill.style.width = (92 + 8 * c / t) + "%"; } })
+      .then(() => { overlay.hidden = true; started = true; mfab.hidden = false; kfab.hidden = false; document.getElementById("canvas").focus();
+        toast(myMusic.length ? "전투 음악: " + myMusic.map(m => m.name.replace(/\.(mp3|ogg)$/i, "")).join(" · ") : "전투 음악: IRON FIST 오리지널 — 오른쪽 위 ♪ 음악 으로 내 mp3 를 고르면 그 곡으로 바뀌어요"); })
+      .catch(e => status.textContent = "시작 실패: " + (e && e.message || e));
+  });
+}
+// ── Claude API 키 (VS CLAUDE 모드) ──
+// 키는 이 브라우저의 localStorage 에만 저장한다 (저장이 막힌 브라우저면 이 탭이 열려 있는 동안만 기억).
+// 게임(scripts/claude_pilot.gd)은 IFClaude.ask(본문) 으로 요청을 맡기고 IFClaude.take(번호) 로 답을 받는다 — 키는 게임 안으로 들어가지 않는다.
+const CK_KEY = "ironfist.claude_key", CK_MODEL = "ironfist.claude_model", CK_SEEN = "ironfist.claude_dlg_seen";
+const lsGet = k => { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } };
+const lsSet = (k, v) => { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); return true; } catch (e) { return false; } };
+let ckMem = lsGet(CK_KEY);
+// artifact 페이지는 보안 규칙(CSP)으로 api.anthropic.com 직접 연결을 막을 수 있다 → 막히면 claude.ai 계정으로 Claude 를 부르는 길(sample)로 넘어간다
+let ckCsp = "", ckSample = null, ckVia = "";
+document.addEventListener("securitypolicyviolation", e => { if (/anthropic\.com/.test(e.blockedURI || "")) ckCsp = e.effectiveDirective || e.violatedDirective || "connect-src"; });
+try { if (window.claude && claude.use) claude.use("sample").then(s => { ckSample = s; }).catch(() => {}); } catch (e) {}
+const ckdlg = document.getElementById("ckdlg"), ckin = document.getElementById("ckin"), ckmodel = document.getElementById("ckmodel"), ckmsg = document.getElementById("ckmsg");
+const kfab = document.getElementById("kfab");
+function ckSay(t, cls) { ckmsg.textContent = t; ckmsg.className = cls || ""; }
+function ckMask(k) { return k ? k.slice(0, 10) + "…" + k.slice(-4) : ""; }
+function ckShow() {
+  ckin.value = ""; ckin.placeholder = ckMem ? "저장됨: " + ckMask(ckMem) + " (바꾸려면 새 키 붙여넣기)" : "sk-ant-… 여기에 붙여넣기";
+  ckmodel.value = lsGet(CK_MODEL) || "claude-opus-5-5";
+  if (!ckmsg.textContent) ckSay(ckMem ? "키가 저장돼 있어요." : "");
+  try { ckdlg.showModal(); } catch (e) { ckdlg.setAttribute("open", ""); }
+  setTimeout(() => ckin.focus(), 30);
+}
+function ckSave() {
+  const v = ckin.value.trim();
+  if (!v) { ckSay(ckMem ? "키는 그대로예요." : "키를 붙여넣어 주세요.", ckMem ? "" : "err"); return false; }
+  if (!/^sk-ant-/.test(v)) { ckSay("Claude API 키는 보통 sk-ant- 로 시작해요. 다시 확인해 주세요.", "err"); return false; }
+  ckMem = v; const kept = lsSet(CK_KEY, v); ckin.value = ""; ckin.placeholder = "저장됨: " + ckMask(v);
+  ckSay(kept ? "저장했어요. '연결 시험' 으로 확인해 보세요." : "이 브라우저는 저장을 막아서, 이 탭이 열려 있는 동안만 기억해요.", "ok");
+  return true;
+}
+document.getElementById("kopen").addEventListener("click", ckShow);
+kfab.addEventListener("click", ckShow);
+document.getElementById("cksave").addEventListener("click", ckSave);
+ckin.addEventListener("keydown", e => { e.stopPropagation(); if (e.key === "Enter") { e.preventDefault(); ckSave(); } });
+ckin.addEventListener("keyup", e => e.stopPropagation());
+ckmodel.addEventListener("change", () => { lsSet(CK_MODEL, ckmodel.value); ckSay("모델: " + ckmodel.options[ckmodel.selectedIndex].text.split(" — ")[0]); });
+document.getElementById("ckclear").addEventListener("click", () => { ckMem = ""; lsSet(CK_KEY, ""); ckin.placeholder = "sk-ant-… 여기에 붙여넣기"; ckSay("키를 지웠어요."); });
+ckdlg.addEventListener("close", () => { lsSet(CK_SEEN, "1"); if (started) document.getElementById("canvas").focus(); });
+// 요청: 게임이 만든 본문(JSON 문자열)에 키·헤더만 붙여 보낸다. 답은 번호로 찾아간다
+window.IFClaude = {
+  _n: 0, _res: {},
+  key() { return (ckMem || ckSample) ? 1 : 0; },
+  model() { return lsGet(CK_MODEL) || "claude-opus-5-5"; },
+  ask(bodyJson) {
+    const id = ++this._n; this._res[id] = null;
+    const t0 = performance.now();
+    let body; try { body = JSON.parse(bodyJson); } catch (e) { this._res[id] = JSON.stringify({ ok: false, error: "bad body" }); return id; }
+    if (ckSample && (ckVia === "sample" || !ckMem)) { this._viaSample(id, body, t0); return id; }
+    if (!ckMem) { this._res[id] = JSON.stringify({ ok: false, status: 0, error: "API 키 없음" }); return id; }
+    const h = { "content-type": "application/json", "x-api-key": ckMem, "anthropic-version": "2026-10-21", "anthropic-dangerous-direct-browser-access": "true" };
+    if (/^claude-opus/.test(body.model)) { h["anthropic-beta"] = "server-side-fallback-2026-07-01"; body.fallbacks = "default"; }
+    realFetch("https://api.anthropic.com/v1/messages", { method: "POST", headers: h, body: JSON.stringify(body) })
+      .then(async r => { ckVia = "direct"; const txt = await r.text(); this._res[id] = JSON.stringify({ ok: r.ok, status: r.status, ms: Math.round(performance.now() - t0), body: txt }); })
+      .catch(e => {
+        // 직접 연결이 막힘 (보통 이 페이지의 보안 규칙) → claude.ai 계정 길로 다시
+        if (ckSample) { ckVia = "sample"; this._viaSample(id, body, t0); return; }
+        this._res[id] = JSON.stringify({ ok: false, status: 0, ms: Math.round(performance.now() - t0),
+          error: "연결 실패: " + (e && e.message || e) + (ckCsp ? " — 이 페이지의 보안 규칙(" + ckCsp + ")이 api.anthropic.com 연결을 막았어요" : "") });
+      });
+    return id;
+  },
+  // claude.ai 계정으로 부르기 (artifact sample 기능): 키 없이, 보는 사람의 claude.ai 사용량을 쓴다. 너무 자주 부르지 않게 4초 간격
+  _lastS: -1e9,
+  _viaSample(id, body, t0) {
+    const sys = Array.isArray(body.system) ? body.system.map(b => b.text || "").join("\n") : (body.system || "");
+    const user = (body.messages || []).map(m => typeof m.content === "string" ? m.content : "").join("\n");
+    const sc = body.output_config && body.output_config.format && body.output_config.format.schema;
+    const keys = sc && sc.properties ? Object.keys(sc.properties) : [];
+    const prompt = sys + "\n\n" + user + "\n\nReply with ONLY one JSON object with exactly these keys: " + keys.join(", ") +
+      (keys.includes("focus") ? " (focus and avoid are arrays of plan ids from the vocabulary above)" : "") + ". No other text.";
+    const go = () => {
+      this._lastS = performance.now();
+      const opts = { effort: "low", cache: false };
+      if (body.model) opts.model = body.model;
+      ckSample.json(prompt, opts).then(obj => {
+        this._res[id] = JSON.stringify({ ok: true, status: 200, ms: Math.round(performance.now() - t0),
+          body: JSON.stringify({ via: "sample", content: [{ type: "text", text: JSON.stringify(obj) }], usage: {}, stop_reason: "end_turn" }) });
+      }).catch(e => {
+        const code = (e && e.code) || "";
+        this._res[id] = JSON.stringify({ ok: false, status: code === "rate_limited" ? 429 : code === "not_granted" ? 403 : 0, ms: Math.round(performance.now() - t0),
+          error: "claude.ai 연결: " + (code === "not_granted" ? "사용 허락이 거절됐어요 (페이지를 새로 열면 다시 물어봐요)" : code === "rate_limited" ? "잠깐 너무 많이 불렀어요 — 잠시 뒤 다시" : ((e && e.message) || code || "실패")) });
+      });
+    };
+    setTimeout(go, Math.max(0, this._lastS + 4000 - performance.now()));
+  },
+  take(id) { const r = this._res[id]; if (r == null) return ""; delete this._res[id]; return r; },
+  // 경기 화면 표시 (게임이 0.2초마다 보낸다)
+  _lid: 0,
+  hud(s) {
+    let d; try { d = JSON.parse(s); } catch (e) { return; }
+    const el = document.getElementById("chud"); if (!el) return;
+    el.hidden = !d.show; if (!d.show) return;
+    el.querySelector(".tag").textContent = d.tag || "";
+    el.querySelector(".err").textContent = d.err || "";
+    el.querySelector(".read").textContent = d.err ? "" : (d.read ? "READ · " + d.read : "");
+    const ln = el.querySelector(".line");
+    if (d.lineId !== this._lid && d.line) { this._lid = d.lineId; ln.textContent = "\u201c" + d.line + "\u201d"; ln.classList.remove("on"); void ln.offsetWidth; ln.classList.add("on"); }
+  },
+};
+// 연결 시험: 아주 짧은 요청 하나 (작전 JSON 형식까지 같은 방식으로)
+document.getElementById("cktest").addEventListener("click", () => {
+  if (ckin.value.trim() && !ckSave()) return;
+  if (!ckMem && !ckSample) { ckSay("먼저 키를 넣어 주세요.", "err"); return; }
+  lsSet(CK_MODEL, ckmodel.value);
+  const model = ckmodel.value;
+  const body = { model, max_tokens: model.includes("haiku") ? 300 : 1200,
+    output_config: { effort: "low", format: { type: "json_schema", schema: { type: "object", properties: { line: { type: "string" } }, required: ["line"], additionalProperties: false } } },
+    system: "You are a fighter in the 3D fighting game IRON FIST. Reply in Korean.",
+    messages: [{ role: "user", content: "경기 직전 한 마디 (20자 안쪽)." }] };
+  if (model.includes("haiku")) body.thinking = { type: "disabled" };
+  ckSay("시험 중…");
+  const id = IFClaude.ask(JSON.stringify(body));
+  const iv = setInterval(() => {
+    const s = IFClaude.take(id); if (!s) return; clearInterval(iv);
+    const r = JSON.parse(s);
+    if (r.ok) {
+      let line = "", via = ""; try { const m = JSON.parse(r.body); via = m.via || ""; const tb = (m.content || []).find(c => c.type === "text"); line = tb ? (JSON.parse(tb.text).line || "") : ""; } catch (e) {}
+      ckSay((via === "sample"
+        ? "연결 성공 — claude.ai 계정으로 (" + (r.ms / 1000).toFixed(1) + "초). 이 페이지는 보안 규칙" + (ckCsp ? "(" + ckCsp + ")" : "") + " 때문에 api.anthropic.com 직접 연결이 막혀서, API 크레딧 대신 claude.ai 사용량을 써요"
+        : "연결 성공 — API 키로 (" + (r.ms / 1000).toFixed(1) + "초)") + " — Claude: “" + line + "”  타이틀에서 6 = AI 모드", "ok");
+    } else {
+      let msg = r.error || ""; try { const m = JSON.parse(r.body); msg = (m.error && m.error.message) || msg; } catch (e) {}
+      const hint = r.status === 401 ? " (키가 맞지 않아요)" : r.status === 429 ? " (요청이 너무 많거나 크레딧 한도)" : r.status === 400 ? "" : r.status === 0 ? " (브라우저가 연결을 막았을 수 있어요)" : "";
+      ckSay("실패 " + (r.status || "") + hint + ": " + msg, "err");
+    }
+  }, 120);
+});
+// 처음 열면 키 창을 띄운다 (한 번 닫으면 다음부터는 버튼으로)
+if (!ckMem && !lsGet(CK_SEEN)) setTimeout(ckShow, 400);
+document.getElementById("canvas").addEventListener("pointerdown", e => e.currentTarget.focus());
+</script>
+
+</body></html>
